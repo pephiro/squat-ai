@@ -1,0 +1,327 @@
+{\rtf1\ansi\ansicpg932\cocoartf1561\cocoasubrtf610
+{\fonttbl\f0\fmodern\fcharset0 Courier;\f1\fnil\fcharset0 AppleColorEmoji;\f2\fnil\fcharset128 HiraginoSans-W3;
+\f3\fnil\fcharset0 LucidaGrande;\f4\froman\fcharset0 Times-Roman;}
+{\colortbl;\red255\green255\blue255;\red0\green0\blue0;}
+{\*\expandedcolortbl;;\cssrgb\c0\c0\c0;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww10800\viewh8400\viewkind0
+\deftab720
+\pard\pardeftab720\sl280\partightenfactor0
+
+\f0\fs24 \cf2 \expnd0\expndtw0\kerning0
+<!DOCTYPE html>\
+<html lang="ja">\
+<head>\
+<meta charset="UTF-8">\
+<meta name="viewport" content="width=device-width, initial-scale=1.0">\
+<title>PeP Gym Squat Analysis</title>\
+\
+<style>\
+body\{\
+  margin:0;\
+  background:#0b0b0b;\
+  color:white;\
+  font-family:sans-serif;\
+  text-align:center;\
+\}\
+\
+h1\{\
+  margin:10px;\
+\}\
+\
+video,canvas\{\
+  width:95vw;\
+  max-width:480px;\
+  border-radius:12px;\
+\}\
+\
+#score\{\
+  font-size:22px;\
+  margin-top:10px;\
+\}\
+\
+button\{\
+  padding:12px 20px;\
+  margin:10px;\
+  font-size:16px;\
+  border-radius:8px;\
+  border:none;\
+  background:#00c2ff;\
+  color:white;\
+\}\
+</style>\
+\
+<!-- MediaPipe -->\
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"></script>\
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>\
+\
+</head>\
+\
+<body>\
+\
+<h1>
+\f1 \uc0\u55356 \u57291 \u65039 
+\f0  PeP Gym Squat Analysis</h1>\
+\
+<video id="video" playsinline></video>\
+<canvas id="canvas"></canvas>\
+\
+<div id="score">
+\f2 \'89\'f0\'90\'cd\'91\'d2\'8b\'40\'92\'86
+\f0 ...</div>\
+\
+<button onclick="startCamera()">
+\f2 \'83\'4a\'83\'81\'83\'89\'8a\'4a\'8e\'6e
+\f0 </button>\
+\
+<script>\
+\
+const video = document.getElementById("video");\
+const canvas = document.getElementById("canvas");\
+const ctx = canvas.getContext("2d");\
+const scoreText = document.getElementById("score");\
+\
+/* =========================\
+   
+\f2 \'8a\'70\'93\'78\'8c\'76\'8e\'5a
+\f0 \
+========================= */\
+function calculateAngle(a,b,c)\{\
+  const ab = [a.x-b.x, a.y-b.y];\
+  const cb = [c.x-b.x, c.y-b.y];\
+\
+  const dot = ab[0]*cb[0] + ab[1]*cb[1];\
+  const magAB = Math.hypot(...ab);\
+  const magCB = Math.hypot(...cb);\
+\
+  const angle = Math.acos(dot/(magAB*magCB));\
+  return angle * 180/Math.PI;\
+\}\
+\
+/* =========================\
+   Pose
+\f2 \'90\'dd\'92\'e8
+\f0 \
+========================= */\
+const pose = new Pose(\{\
+  locateFile:(file)=>\{\
+    return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/$\{file\}`;\
+  \}\
+\});\
+\
+pose.setOptions(\{\
+  modelComplexity:1,\
+  smoothLandmarks:true,\
+  enableSegmentation:false,\
+  minDetectionConfidence:0.5,\
+  minTrackingConfidence:0.5\
+\});\
+\
+/* =========================\
+   
+\f2 \'8c\'8b\'89\'ca\'8f\'88\'97\'9d
+\f0 \
+========================= */\
+pose.onResults(results=>\{\
+\
+  canvas.width = video.videoWidth;\
+  canvas.height = video.videoHeight;\
+\
+  ctx.drawImage(results.image,0,0,canvas.width,canvas.height);\
+\
+  if(!results.poseLandmarks) return;\
+\
+  const lm = results.poseLandmarks;\
+\
+  // 
+\f2 \'89\'45\'8b\'72
+\f0 \
+  const hip = lm[24];\
+  const knee = lm[26];\
+  const ankle = lm[28];\
+\
+  const kneeAngle = calculateAngle(hip,knee,ankle);\
+\
+  /* ===== 
+\f2 \'83\'58\'83\'4e\'83\'8f\'83\'62\'83\'67\'95\'5d\'89\'bf
+\f0  ===== */\
+\
+  let evaluation="";\
+  let score=0;\
+\
+  if(kneeAngle < 90)\{\
+    evaluation="
+\f2 \'81\'9d
+\f0  
+\f2 \'90\'5b\'82\'a2\'83\'58\'83\'4e\'83\'8f\'83\'62\'83\'67
+\f0 ";\
+    score=95;\
+  \}\
+  else if(kneeAngle < 120)\{\
+    evaluation="
+\f3 \uc0\u9675 
+\f0  
+\f2 \'97\'c7\'8d\'44
+\f0 ";\
+    score=80;\
+  \}\
+  else\{\
+    evaluation="
+\f2 \'81\'a2
+\f0  
+\f2 \'82\'e0\'82\'c1\'82\'c6\'82\'b5\'82\'e1\'82\'aa\'82\'e0\'82\'a4
+\f0 ";\
+    score=60;\
+  \}\
+\
+  scoreText.innerHTML =\
+    `
+\f2 \'95\'47\'8a\'70\'93\'78
+\f0 : $\{kneeAngle.toFixed(1)\}\'b0<br>\
+     
+\f2 \'83\'58\'83\'52\'83\'41
+\f0 : $\{score\}<br>\
+     $\{evaluation\}`;\
+\
+\});\
+\
+/* =========================\
+   
+\f2 \'83\'4a\'83\'81\'83\'89\'8b\'4e\'93\'ae
+\f0 \
+========================= */\
+function startCamera()\{\
+\
+  const camera = new Camera(video,\{\
+    onFrame: async ()=>\{\
+      await pose.send(\{image:video\});\
+    \},\
+    width:640,\
+    height:480\
+  \});\
+\
+  camera.start();\
+\}\
+\
+</script>\
+\
+</body>\
+</html>\
+\
+\pard\pardeftab720\sl280\sa120\partightenfactor0
+
+\f4 \cf2 \
+\pard\pardeftab720\sl560\sa321\partightenfactor0
+
+\b\fs48 \cf2 \
+}
+{<xRes_plst_128.plist><?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleVersion</key>
+	<string>3.0.0</string>
+	<key>FooterDateType</key>
+	<integer>0</integer>
+	<key>FooterHeight</key>
+	<real>24</real>
+	<key>FooterTimeType</key>
+	<integer>0</integer>
+	<key>HeaderDateType</key>
+	<integer>0</integer>
+	<key>HeaderHeight</key>
+	<real>24</real>
+	<key>HeaderTimeType</key>
+	<integer>0</integer>
+	<key>InvisibleReturnColor</key>
+	<data>
+	BAtzdHJlYW10eXBlZIHoA4QBQISEhAdOU0NvbG9yAISECE5TT2JqZWN0AIWEAWMDhAJm
+	ZoOOSxo/AYY=
+	</data>
+	<key>InvisibleReturns</key>
+	<true/>
+	<key>InvisibleSpaceColor</key>
+	<data>
+	BAtzdHJlYW10eXBlZIHoA4QBQISEhAdOU0NvbG9yAISECE5TT2JqZWN0AIWEAWMDhAJm
+	ZoOOSxo/AYY=
+	</data>
+	<key>InvisibleSpaces</key>
+	<false/>
+	<key>InvisibleTabColor</key>
+	<data>
+	BAtzdHJlYW10eXBlZIHoA4QBQISEhAdOU0NvbG9yAISECE5TT2JqZWN0AIWEAWMDhAJm
+	ZoOOSxo/AYY=
+	</data>
+	<key>InvisibleTabs</key>
+	<true/>
+	<key>PageGuidesCellWidth</key>
+	<real>0.0</real>
+	<key>PageGuidesColor</key>
+	<data>
+	BAtzdHJlYW10eXBlZIHoA4QBQISEhAdOU0NvbG9yAISECE5TT2JqZWN0AIWEAWMDhAJm
+	ZoOOSxo/AYY=
+	</data>
+	<key>PageGuidesLeftIndent</key>
+	<real>0.0</real>
+	<key>PageGuidesLineHeight</key>
+	<real>20</real>
+	<key>PageGuidesLineSpacing</key>
+	<real>4</real>
+	<key>PageGuidesRightIndent</key>
+	<real>0.0</real>
+	<key>PageGuidesSize</key>
+	<real>1</real>
+	<key>PageGuidesType</key>
+	<integer>0</integer>
+	<key>PageLayoutColumnNumber</key>
+	<integer>1</integer>
+	<key>PageLayoutColumnSpace</key>
+	<real>18</real>
+	<key>PageLayoutUnits</key>
+	<integer>0</integer>
+	<key>RulerOrigin</key>
+	<false/>
+	<key>RulerUnits</key>
+	<integer>0</integer>
+	<key>SavedTextSize</key>
+	<integer>4414</integer>
+	<key>SelectedRangeLength</key>
+	<integer>0</integer>
+	<key>SelectedRangeLocation</key>
+	<integer>261</integer>
+	<key>ShowInfoArea</key>
+	<true/>
+	<key>ShowInvisibles</key>
+	<false/>
+	<key>ShowPageGuides</key>
+	<true/>
+	<key>ShowRuler</key>
+	<true/>
+	<key>ShowToolbar</key>
+	<true/>
+	<key>SmartWordEdit</key>
+	<true/>
+	<key>StartPageNumber</key>
+	<integer>0</integer>
+	<key>TabIntervalUnits</key>
+	<integer>0</integer>
+	<key>ToolbarSmallSize</key>
+	<true/>
+	<key>ToolbarType</key>
+	<integer>1</integer>
+	<key>TypesetterWordwrap</key>
+	<integer>1</integer>
+	<key>VerticalDirection</key>
+	<false/>
+	<key>WindowFrameOriginX</key>
+	<real>311</real>
+	<key>WindowFrameOriginY</key>
+	<real>209</real>
+	<key>WindowFrameOriginY2</key>
+	<real>341</real>
+	<key>WindowFrameSizeHeight</key>
+	<real>530</real>
+	<key>WindowFrameSizeWidth</key>
+	<real>565</real>
+</dict>
+</plist>
+</xRes_plst_128.plist>}
